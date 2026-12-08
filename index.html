@@ -3,168 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 家庭出遊行程規劃助手</title>
+  <title>AI 家庭出遊行程規劃助手 v2.0</title>
   <style>
     :root {
       --bg-color: #0b0f19;
-      --card-bg: rgba(17, 24, 39, 0.8);
+      --card-bg: rgba(17, 24, 39, 0.85);
+      --input-bg: rgba(3, 7, 18, 0.65);
       --border-glow: rgba(0, 240, 255, 0.3);
       --neon-cyan: #00f0ff;
       --neon-purple: #b026ff;
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
+      --accent-box: rgba(0, 240, 255, 0.08);
+    }
+
+    /* 戶外強光高對比模式 (參考 Vercel Web Design Guidelines) */
+    body.light-outdoor {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --input-bg: #f8fafc;
+      --border-glow: #cbd5e1;
+      --neon-cyan: #0284c7;
+      --neon-purple: #7c3aed;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent-box: #e0f2fe;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      max-width: 700px;
-      margin: 30px auto;
-      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      max-width: 780px;
+      margin: 24px auto;
+      padding: 16px;
       background-color: var(--bg-color);
       background-image: 
-        radial-gradient(circle at 10% 20%, rgba(176, 38, 255, 0.12) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(0, 240, 255, 0.12) 0%, transparent 40%);
+        radial-gradient(circle at 10% 20%, rgba(176, 38, 255, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 40%);
       color: var(--text-main);
       min-height: 100vh;
+      transition: background-color 0.3s, color 0.3s;
     }
 
     .card {
       background: var(--card-bg);
       backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      padding: 30px;
+      padding: 28px;
       border-radius: 16px;
       border: 1px solid var(--border-glow);
-      box-shadow: 0 0 30px rgba(0, 240, 255, 0.1), inset 0 0 15px rgba(176, 38, 255, 0.05);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
       position: relative;
       overflow: hidden;
     }
 
-    .card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 100%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
-      animation: scanline 4s linear infinite;
-    }
-
-    @keyframes scanline {
-      0% { left: -100%; }
-      100% { left: 100%; }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
     h2 {
-      margin-top: 0;
-      font-size: 1.8rem;
+      margin: 0;
+      font-size: 1.65rem;
       background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      letter-spacing: 0.5px;
     }
 
-    p {
+    .theme-btn {
+      width: auto;
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      background: var(--accent-box);
+      color: var(--neon-cyan);
+      border: 1px solid var(--border-glow);
+      box-shadow: none;
+    }
+
+    p.subtitle {
       color: var(--text-muted);
-      font-size: 0.95rem;
-      margin-bottom: 24px;
+      font-size: 0.92rem;
+      margin: 6px 0 20px 0;
     }
 
-    .form-group {
-      margin-bottom: 18px;
-    }
-
-    .row {
-      display: flex;
-      gap: 12px;
-    }
-
-    .row .form-group {
-      flex: 1;
-    }
-
-    @media (max-width: 540px) {
-      .row {
-        flex-direction: column;
-        gap: 0;
-      }
-    }
+    .form-group { margin-bottom: 16px; }
+    .row { display: flex; gap: 12px; }
+    .row .form-group { flex: 1; }
+    @media (max-width: 560px) { .row { flex-direction: column; gap: 0; } }
 
     label {
       display: block;
       font-weight: 600;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       font-size: 0.88rem;
       color: var(--neon-cyan);
-      letter-spacing: 0.5px;
     }
 
-    input[type="text"],
-    input[type="file"],
-    textarea,
-    select {
+    input[type="text"], input[type="file"], textarea, select {
       width: 100%;
-      padding: 12px 14px;
-      background: rgba(3, 7, 18, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 11px 13px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-glow);
       border-radius: 8px;
       box-sizing: border-box;
       color: var(--text-main);
       font-size: 0.95rem;
-      transition: all 0.3s ease;
     }
 
-    select option {
-      background-color: #0b0f19;
-      color: #f3f4f6;
-    }
+    select option { background-color: var(--bg-color); color: var(--text-main); }
 
-    input:focus, textarea:focus, select:focus {
-      outline: none;
-      border-color: var(--neon-cyan);
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
-    }
-
-    /* 交通資訊提示框 */
     .transport-info-box {
-      background: rgba(0, 240, 255, 0.06);
+      background: var(--accent-box);
       border-left: 3px solid var(--neon-cyan);
       border-radius: 6px;
-      padding: 12px 14px;
-      margin-top: 10px;
-      font-size: 0.88rem;
-      line-height: 1.55;
-      color: #d1d5db;
+      padding: 10px 14px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+      line-height: 1.5;
     }
 
     .transport-info-title {
       color: var(--neon-cyan);
       font-weight: 700;
       margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
-    input[type="file"]::file-selector-button {
-      background: rgba(0, 240, 255, 0.1);
-      color: var(--neon-cyan);
-      border: 1px solid var(--neon-cyan);
-      padding: 6px 12px;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    input[type="file"]::file-selector-button:hover {
-      background: var(--neon-cyan);
-      color: #000;
-    }
-
-    button {
+    button.primary-btn {
       background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
-      color: #000;
+      color: #fff;
       border: none;
       padding: 13px 20px;
       font-weight: 700;
@@ -172,63 +140,88 @@
       cursor: pointer;
       width: 100%;
       font-size: 1rem;
-      letter-spacing: 1px;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 15px rgba(0, 240, 255, 0.2);
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
-    button:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(176, 38, 255, 0.4);
+    button.primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* 工具列與匯出按鈕 (參考 Anthropic Frontend-Design) */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      margin-bottom: 10px;
     }
 
-    button:disabled {
-      background: #374151;
-      color: #9ca3af;
-      cursor: not-allowed;
-      box-shadow: none;
-      transform: none;
-    }
-
-    #preview-container {
-      margin-top: 10px;
-      text-align: center;
-    }
-
-    #imagePreview {
-      max-width: 100%;
-      max-height: 200px;
-      border-radius: 8px;
-      display: none;
+    .tool-btn {
+      background: var(--accent-box);
+      color: var(--text-main);
       border: 1px solid var(--border-glow);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-weight: 600;
     }
+
+    .tool-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+    #preview-container { margin-top: 8px; text-align: center; }
+    #imagePreview { max-width: 100%; max-height: 180px; border-radius: 8px; display: none; border: 1px solid var(--border-glow); }
 
     #result {
-      margin-top: 12px;
       padding: 16px;
-      background: rgba(3, 7, 18, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--input-bg);
+      border: 1px solid var(--border-glow);
       border-radius: 8px;
       white-space: pre-wrap;
-      min-height: 80px;
-      font-size: 0.92rem;
+      min-height: 100px;
+      font-size: 0.94rem;
       line-height: 1.65;
-      color: #e5e7eb;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 歷史紀錄標籤列 (參考 Superpowers State Persistence) */
+    .history-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-top: 8px;
+    }
+
+    .history-chip {
+      background: var(--accent-box);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .form-group:not(.print-area), .header-bar button, .toolbar, button.primary-btn { display: none !important; }
+      .card { border: none; box-shadow: none; padding: 0; }
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>AI 家庭出遊行程規劃助手</h2>
-    <p>結合交通工具、文字需求與景點圖片，為您打造專屬親子動線。</p>
+    <div class="header-bar">
+      <div>
+        <h2>AI 家庭出遊行程規劃助手</h2>
+        <p class="subtitle">融合在地秘境探索、親子交通攻略與多模態圖片辨識</p>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">☀️ 戶外強光模式</button>
+    </div>
 
     <div class="row">
       <div class="form-group">
         <label for="destination">目的地與天數</label>
-        <input type="text" id="destination" value="日本東京與橫濱 4 天 3 夜">
+        <input type="text" id="destination" value="台南安平與漁光島 2 天 1 夜秘境親子遊">
       </div>
       <div class="form-group">
         <label for="groupType">家庭成員組成</label>
@@ -236,18 +229,16 @@
       </div>
     </div>
 
-    <!-- 新增：交通工具選單與搭乘交通資訊 -->
     <div class="form-group">
       <label for="transportMode">主要交通工具</label>
       <select id="transportMode" onchange="updateTransportInfo()">
+        <option value="self_drive">自駕租車（家庭休旅車）</option>
         <option value="transit">大眾運輸（電車 / 捷運 / 路線公車）</option>
         <option value="hsr_train">高鐵 / 特急火車 ＋ 當地接駁</option>
-        <option value="self_drive">自駕租車（家庭休旅車）</option>
         <option value="charter">計程車 / 專屬包車接送</option>
       </select>
-
-      <div class="transport-info-box" id="transportInfoBox">
-        <div class="transport-info-title" id="transportTitle">🚆 大眾運輸搭乘與購票資訊</div>
+      <div class="transport-info-box">
+        <div class="transport-info-title" id="transportTitle"></div>
         <div id="transportDesc"></div>
       </div>
     </div>
@@ -255,74 +246,80 @@
     <div class="form-group">
       <label for="imageInput">上傳想去的景點照片、宣傳單或手寫筆記 (選填)</label>
       <input type="file" id="imageInput" accept="image/*" onchange="previewSelectedImage(event)">
-      <div id="preview-container">
-        <img id="imagePreview" alt="圖片預覽">
-      </div>
+      <div id="preview-container"><img id="imagePreview" alt="圖片預覽"></div>
     </div>
 
     <div class="form-group">
-      <label for="preferences">特殊偏好或注意事項</label>
-      <textarea id="preferences" rows="3">希望步調寬鬆、避開擁擠尖峰，每天有動手體驗或互動景點，並附上雨天備案。</textarea>
+      <label for="preferences">秘境與親子偏好設定</label>
+      <textarea id="preferences" rows="2">挖掘避開人潮的在地秘境與私房美食，每天安排動手體驗，單日步行不超過15,000步並附雨天備案。</textarea>
     </div>
 
-    <button id="submitBtn" onclick="generateItinerary()">立即產生家庭旅遊行程</button>
+    <button class="primary-btn" id="submitBtn" onclick="generateItinerary()">✨ 立即產生親子秘境行程</button>
 
-    <div class="form-group" style="margin-top: 24px;">
-      <label>規劃結果</label>
+    <!-- 歷史方案切換區 -->
+    <div class="form-group" style="margin-top: 18px;" id="historySection">
+      <label>🕒 最近規劃紀錄（點擊切換比較）</label>
+      <div class="history-bar" id="historyBar"></div>
+    </div>
+
+    <!-- 結果與匯出工具列 -->
+    <div class="form-group print-area" style="margin-top: 16px;">
+      <label>📋 專屬規劃結果</label>
+      <div class="toolbar">
+        <button class="tool-btn" onclick="copyResult()">📋 複製文字</button>
+        <button class="tool-btn" onclick="downloadMarkdown()">⬇️ 下載 .md 檔</button>
+        <button class="tool-btn" onclick="openGoogleMaps()">🗺️ 地圖搜尋目的地</button>
+        <button class="tool-btn" onclick="window.print()">🖨️ 列印 / 存為 PDF</button>
+      </div>
       <div id="result">等待輸入條件並開始規劃...</div>
     </div>
   </div>
 
   <script>
     const DEFAULT_TOKEN = "";
-
-    // 交通工具對應的搭乘資訊庫
     const TRANSPORT_GUIDE = {
+      self_drive: {
+        name: "自駕租車（家庭休旅車）",
+        title: "🚗 自駕租車與行車資訊",
+        desc: "• 2大2小建議租用休旅車，確認國小學童增高墊規範。\n• 單趟車程控制在 60–90 分鐘內，優先篩選附設停車場的秘境景點。"
+      },
       transit: {
         name: "大眾運輸（電車 / 捷運 / 路線公車）",
         title: "🚆 大眾運輸搭乘與購票資訊",
-        desc: "• 票券建議：國小生（6–11歲）可辦理記名兒童交通 IC 卡（如兒童 Suica/ICOCA 或悠遊卡），享半價優惠。\n• 搭乘策略：避開平日 07:30–09:00 與 17:30–19:00 通勤尖峰；優先選擇有電梯出口的車站，單日轉乘控制在 1～2 次內。"
+        desc: "• 國小生（6–11歲）使用記名兒童卡享半價優惠。\n• 避開平日通勤尖峰，單日轉乘控制在 1～2 次內並優先選擇電梯出口。"
       },
       hsr_train: {
         name: "高鐵 / 特急火車 ＋ 當地接駁",
         title: "🚄 高鐵 / 特急火車搭乘資訊",
-        desc: "• 劃位提醒：建議提早預訂「指定席」並選擇靠近車廂前後端的位置，方便放置隨身大件背包或行李。\n• 接駁銜接：抵達主車站後，轉乘觀光循環巴士或短程計程車直達景點，減少學童步行耗損。"
-      },
-      self_drive: {
-        name: "自駕租車（家庭休旅車）",
-        title: "🚗 自駕租車與行車資訊",
-        desc: "• 車型與安全：2 大 2 小建議租用 5～7 人座休旅車，依當地法規確認是否需加租國小學童增高墊（Booster Seat）。\n• 停靠節奏：單趟車程建議不超過 60～90 分鐘，沿途安排特色休息站（SA/PA）上廁所與補給點心。"
+        desc: "• 建議預訂指定席前後端座位方便放置行李；出站後轉乘觀光巴士或短程計程車直達秘境。"
       },
       charter: {
         name: "計程車 / 專屬包車接送",
         title: "🚐 計程車 / 包車搭乘資訊",
-        desc: "• 動線優勢：點對點門口上下車，免去拖行李與找路時間，行李與戰利品可直接放車上。\n• 預訂建議：2 大 2 小建議預約 7 人座商務車（如 Alphard 等級），每日包車時數通常為 8～10 小時，注意超時費率。"
+        desc: "• 點對點門口上下車免搬行李，2大2小建議預約 7 人座商務車，輕鬆串聯偏遠秘境。"
       }
     };
 
-    // 更新畫面顯示的交通資訊
+    function toggleTheme() {
+      document.body.classList.toggle('light-outdoor');
+      const isLight = document.body.classList.contains('light-outdoor');
+      document.getElementById('themeBtn').innerText = isLight ? '🌙 霓虹深色模式' : '☀️ 戶外強光模式';
+    }
+
     function updateTransportInfo() {
-      const mode = document.getElementById('transportMode').value;
-      const info = TRANSPORT_GUIDE[mode];
+      const info = TRANSPORT_GUIDE[document.getElementById('transportMode').value];
       document.getElementById('transportTitle').innerText = info.title;
       document.getElementById('transportDesc').innerText = info.desc;
     }
-
-    // 初始化載入預設交通資訊
-    window.addEventListener('DOMContentLoaded', updateTransportInfo);
 
     function previewSelectedImage(event) {
       const file = event.target.files[0];
       const preview = document.getElementById('imagePreview');
       if (file) {
         const reader = new FileReader();
-        reader.onload = function(e) {
-          preview.src = e.target.result;
-          preview.style.display = 'inline-block';
-        };
+        reader.onload = e => { preview.src = e.target.result; preview.style.display = 'inline-block'; };
         reader.readAsDataURL(file);
       } else {
-        preview.src = '';
         preview.style.display = 'none';
       }
     }
@@ -330,27 +327,17 @@
     function compressImage(file, maxSize = 1024, quality = 0.85) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = function(e) {
+        reader.onload = e => {
           const img = new Image();
-          img.onload = function() {
-            let width = img.width;
-            let height = img.height;
-            if (width > height) {
-              if (width > maxSize) {
-                height *= maxSize / width;
-                width = maxSize;
-              }
-            } else {
-              if (height > maxSize) {
-                width *= maxSize / height;
-                height = maxSize;
-              }
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h *= maxSize / w; w = maxSize; }
+              else { w *= maxSize / h; h = maxSize; }
             }
             const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.src = e.target.result;
@@ -360,54 +347,88 @@
       });
     }
 
+    function saveHistory(dest, content) {
+      const list = JSON.parse(localStorage.getItem('family_trip_history') || '[]');
+      list.unshift({ id: Date.now(), title: dest, content });
+      localStorage.setItem('family_trip_history', JSON.stringify(list.slice(0, 5)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = JSON.parse(localStorage.getItem('family_trip_history') || '[]');
+      const bar = document.getElementById('historyBar');
+      if (!list.length) {
+        bar.innerHTML = '<span style="font-size:0.8rem;color:var(--text-muted)">尚無儲存紀錄</span>';
+        return;
+      }
+      bar.innerHTML = list.map(item => 
+        `<button class="history-chip" onclick='loadHistory(${item.id})'>📍 ${item.title}</button>`
+      ).join('');
+    }
+
+    function loadHistory(id) {
+      const list = JSON.parse(localStorage.getItem('family_trip_history') || '[]');
+      const found = list.find(i => i.id === id);
+      if (found) document.getElementById('result').innerText = found.content;
+    }
+
+    function copyResult() {
+      navigator.clipboard.writeText(document.getElementById('result').innerText);
+      alert('已複製行程至剪貼簿！');
+    }
+
+    function downloadMarkdown() {
+      const text = document.getElementById('result').innerText;
+      const dest = document.getElementById('destination').value.trim() || 'family-itinerary';
+      const blob = new Blob([`# ${dest}\n\n${text}`], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${dest}.md`;
+      a.click();
+    }
+
+    function openGoogleMaps() {
+      const dest = encodeURIComponent(document.getElementById('destination').value.trim());
+      window.open(`https://www.google.com/maps/search/?api=1&query=${dest}`, '_blank');
+    }
+
     async function generateItinerary() {
       const destination = document.getElementById('destination').value.trim();
       const groupType = document.getElementById('groupType').value.trim();
-      const transportMode = document.getElementById('transportMode').value;
-      const transportInfo = TRANSPORT_GUIDE[transportMode];
+      const transportInfo = TRANSPORT_GUIDE[document.getElementById('transportMode').value];
       const preferences = document.getElementById('preferences').value.trim();
       const imageFile = document.getElementById('imageInput').files[0];
       const resultDiv = document.getElementById('result');
       const submitBtn = document.getElementById('submitBtn');
 
       submitBtn.disabled = true;
-      resultDiv.innerText = '正在統整景點與交通動線，生成親子專屬行程中...';
+      resultDiv.innerText = '正在挖掘在地秘境與最佳親子交通動線...';
 
-      const promptText = `你是一位專業的親子自由行規劃專家。
-請依據以下條件設計詳細、節奏舒適的家庭旅行日程表：
+      const promptText = `你是一位融合「在地秘境探索」與「親子自由行規劃」的專家。
+請依據以下條件設計節奏寬鬆、避開觀光人潮的家庭秘境日程表：
 - 目的地與天數：${destination}
 - 成員組成：${groupType}
-- 主要交通工具：${transportInfo.name}
-- 交通搭乘注意事項：${transportInfo.desc.replace(/\n/g, ' ')}
+- 主要交通工具：${transportInfo.name}（${transportInfo.desc.replace(/\n/g, ' ')}）
 - 特殊需求與偏好：${preferences}
 ${imageFile ? '- 備註：請同時辨識附件圖片中的景點/資訊，並自然融入規劃中。' : ''}
 
 【輸出格式要求】：
-1. 開頭先提供「專屬交通搭乘與購票攻略」（針對上述所選交通工具，列出實際路線/車次建議、兒童優惠與省力技巧）。
-2. 每日以「上午」、「下午」、「傍晚/晚上」列出行程，明確標註點對點的具體搭乘方式、預估車程時間與步行負擔。
-3. 每個主要景點列出「親子適配看點（為什麼適合小孩/大人）」。
-4. 每半天提供一個就近的「雨天/體力備案」。
-5. 語氣親切專業，請以繁體中文回答。`;
+1. 開頭提供「專屬交通搭乘與購票攻略」。
+2. 每日分「上午」、「下午」、「傍晚/晚上」，精選真實存在的在地秘境、私房美食與互動景點，標註車程與步行負擔。
+3. 每個景點列出「親子適配看點」與「在地內行人避人潮撇步」。
+4. 每半天提供一個就近的「雨天/體力備案」。請以繁體中文回答。`;
 
       try {
         const messageContent = [{ type: "text", text: promptText }];
-
         if (imageFile) {
-          const base64Image = await compressImage(imageFile);
-          messageContent.push({
-            type: "image_url",
-            image_url: { url: base64Image }
-          });
+          messageContent.push({ type: "image_url", image_url: { url: await compressImage(imageFile) } });
         }
-
         const headers = { "Content-Type": "application/json" };
-        if (DEFAULT_TOKEN) {
-          headers["Authorization"] = `Bearer ${DEFAULT_TOKEN}`;
-        }
+        if (DEFAULT_TOKEN) headers["Authorization"] = `Bearer ${DEFAULT_TOKEN}`;
 
         const response = await fetch("https://router.huggingface.co/v1/chat/completions", {
           method: "POST",
-          headers: headers,
+          headers,
           body: JSON.stringify({
             model: "google/gemma-4-31B-it:novita",
             messages: [{ role: "user", content: messageContent }],
@@ -416,8 +437,10 @@ ${imageFile ? '- 備註：請同時辨識附件圖片中的景點/資訊，並�
         });
 
         const data = await response.json();
-        if (response.ok && data.choices && data.choices.length > 0) {
-          resultDiv.innerText = data.choices[0].message.content;
+        if (response.ok && data.choices?.length) {
+          const output = data.choices[0].message.content;
+          resultDiv.innerText = output;
+          saveHistory(destination, output);
         } else {
           resultDiv.innerText = `發生錯誤：${data.error?.message || JSON.stringify(data)}`;
         }
@@ -427,6 +450,11 @@ ${imageFile ? '- 備註：請同時辨識附件圖片中的景點/資訊，並�
         submitBtn.disabled = false;
       }
     }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTransportInfo();
+      renderHistory();
+    });
   </script>
 </body>
 </html>
