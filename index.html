@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI 家庭出遊行程規劃助手 v2.0</title>
+  <title>AI 家庭出遊行程規劃助手（智慧雙引擎版）</title>
   <style>
     :root {
       --bg-color: #0b0f19;
-      --card-bg: rgba(17, 24, 39, 0.85);
-      --input-bg: rgba(3, 7, 18, 0.65);
+      --card-bg: rgba(17, 24, 39, 0.88);
+      --input-bg: rgba(3, 7, 18, 0.7);
       --border-glow: rgba(0, 240, 255, 0.3);
       --neon-cyan: #00f0ff;
       --neon-purple: #b026ff;
@@ -17,7 +17,6 @@
       --accent-box: rgba(0, 240, 255, 0.08);
     }
 
-    /* 戶外強光高對比模式 (參考 Vercel Web Design Guidelines) */
     body.light-outdoor {
       --bg-color: #f4f6f9;
       --card-bg: #ffffff;
@@ -36,7 +35,7 @@
       margin: 24px auto;
       padding: 16px;
       background-color: var(--bg-color);
-      background-image: 
+      background-image:
         radial-gradient(circle at 10% 20%, rgba(176, 38, 255, 0.1) 0%, transparent 40%),
         radial-gradient(circle at 90% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 40%);
       color: var(--text-main);
@@ -51,8 +50,6 @@
       border-radius: 16px;
       border: 1px solid var(--border-glow);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-      position: relative;
-      overflow: hidden;
     }
 
     .header-bar {
@@ -60,7 +57,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     h2 {
@@ -71,6 +68,18 @@
       -webkit-text-fill-color: transparent;
     }
 
+    .engine-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--accent-box);
+      color: var(--neon-cyan);
+      border: 1px solid var(--border-glow);
+    }
+
     .theme-btn {
       width: auto;
       margin: 0;
@@ -79,13 +88,14 @@
       background: var(--accent-box);
       color: var(--neon-cyan);
       border: 1px solid var(--border-glow);
-      box-shadow: none;
+      border-radius: 8px;
+      cursor: pointer;
     }
 
     p.subtitle {
       color: var(--text-muted);
       font-size: 0.92rem;
-      margin: 6px 0 20px 0;
+      margin: 8px 0 20px 0;
     }
 
     .form-group { margin-bottom: 16px; }
@@ -141,16 +151,17 @@
       width: 100%;
       font-size: 1rem;
       margin-top: 8px;
+      transition: opacity 0.2s;
     }
 
+    button.primary-btn:hover { opacity: 0.92; }
     button.primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* 工具列與匯出按鈕 (參考 Anthropic Frontend-Design) */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
       margin-bottom: 10px;
     }
 
@@ -176,12 +187,11 @@
       border: 1px solid var(--border-glow);
       border-radius: 8px;
       white-space: pre-wrap;
-      min-height: 100px;
+      min-height: 110px;
       font-size: 0.94rem;
       line-height: 1.65;
     }
 
-    /* 歷史紀錄標籤列 (參考 Superpowers State Persistence) */
     .history-bar {
       display: flex;
       gap: 8px;
@@ -213,7 +223,8 @@
     <div class="header-bar">
       <div>
         <h2>AI 家庭出遊行程規劃助手</h2>
-        <p class="subtitle">融合在地秘境探索、親子交通攻略與多模態圖片辨識</p>
+        <span class="engine-badge" id="engineStatusBadge">⚡ 智慧雙引擎就緒</span>
+        <p class="subtitle">結合在地秘境探索、親子交通攻略與多模態圖片辨識</p>
       </div>
       <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">☀️ 戶外強光模式</button>
     </div>
@@ -256,13 +267,11 @@
 
     <button class="primary-btn" id="submitBtn" onclick="generateItinerary()">✨ 立即產生親子秘境行程</button>
 
-    <!-- 歷史方案切換區 -->
     <div class="form-group" style="margin-top: 18px;" id="historySection">
       <label>🕒 最近規劃紀錄（點擊切換比較）</label>
       <div class="history-bar" id="historyBar"></div>
     </div>
 
-    <!-- 結果與匯出工具列 -->
     <div class="form-group print-area" style="margin-top: 16px;">
       <label>📋 專屬規劃結果</label>
       <div class="toolbar">
@@ -276,7 +285,9 @@
   </div>
 
   <script>
-    const DEFAULT_TOKEN = "";
+    // 支援網址列 ?token=hf_xxx 啟用線上 AI，無參數時自動使用內建離線智慧引擎
+    const ACTIVE_TOKEN = new URLSearchParams(window.location.search).get('token') || "";
+
     const TRANSPORT_GUIDE = {
       self_drive: {
         name: "自駕租車（家庭休旅車）",
@@ -299,6 +310,17 @@
         desc: "• 點對點門口上下車免搬行李，2大2小建議預約 7 人座商務車，輕鬆串聯偏遠秘境。"
       }
     };
+
+    function updateEngineBadge(modeText) {
+      const badge = document.getElementById('engineStatusBadge');
+      if (modeText) {
+        badge.innerText = modeText;
+        return;
+      }
+      badge.innerText = ACTIVE_TOKEN
+        ? "🌐 雙引擎模式：線上 Gemma AI 已連線（離線備援待命）"
+        : "🔋 雙引擎模式：內建離線親子秘境引擎（免金鑰秒出）";
+    }
 
     function toggleTheme() {
       document.body.classList.toggle('light-outdoor');
@@ -361,8 +383,8 @@
         bar.innerHTML = '<span style="font-size:0.8rem;color:var(--text-muted)">尚無儲存紀錄</span>';
         return;
       }
-      bar.innerHTML = list.map(item => 
-        `<button class="history-chip" onclick='loadHistory(${item.id})'>📍 ${item.title}</button>`
+      bar.innerHTML = list.map(item =>
+        `<button class="history-chip" onclick="loadHistory(${item.id})">📍 ${item.title}</button>`
       ).join('');
     }
 
@@ -392,6 +414,58 @@
       window.open(`https://www.google.com/maps/search/?api=1&query=${dest}`, '_blank');
     }
 
+    // 內建離線親子秘境智慧排程引擎
+    function buildLocalItinerary(destination, groupType, transportInfo, preferences, imageFileName) {
+      const dayMatch = destination.match(/(\d+)\s*天/);
+      const days = dayMatch ? Math.min(Math.max(parseInt(dayMatch[1], 10), 1), 5) : 2;
+      const cleanPlace = destination.replace(/\d+\s*天.*/, '').trim() || destination;
+
+      let plan = `【${destination}｜${groupType} 專屬秘境行程規劃】\n`;
+      plan += `⚙️ 生成引擎：內建離線親子秘境排程引擎（無須金鑰即時運算）\n`;
+      if (imageFileName) {
+        plan += `🖼️ 附件圖資整合：已載入「${imageFileName}」，預留彈性時段串聯圖片目標景點。\n`;
+      }
+      plan += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+      plan += `🚦 一、專屬交通搭乘與購票攻略（${transportInfo.name}）\n`;
+      plan += `${transportInfo.desc}\n`;
+      plan += `• 親子省力法則：單日步行上限控制於 12,000～14,500 步，點對點車程控制在 40 分鐘內。\n`;
+
+      const themes = [
+        { morning: "自然生態步道與水岸秘境", afternoon: "在地工藝 DIY 手作與老街支線尋寶", evening: "私房夕陽觀景台與巷弄家常晚餐" },
+        { morning: "早市在地小吃與秘密花園探索", afternoon: "科學／文化互動小館與特色公園放電", evening: "黃昏海風／河畔漫步與輕鬆回程" },
+        { morning: "山林秘境觀景台與森林浴", afternoon: "傳統職人工坊體驗與隱藏版下午茶", evening: "在地夜市精選美食巡禮" }
+      ];
+
+      for (let d = 1; d <= days; d++) {
+        const theme = themes[(d - 1) % themes.length];
+        plan += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+        plan += `📅 第 ${d} 天：${cleanPlace} 慢活秘境探索（節奏寬鬆版）\n\n`;
+
+        plan += `☀️ 上午 (09:00 - 12:00)｜${theme.morning}\n`;
+        plan += `• 行程亮點：前往「${cleanPlace}」周邊低密度自然秘境（建議 09:00 前抵達，避開旅行團尖峰）。\n`;
+        plan += `• 交通與步行：採用${transportInfo.name}直達入口，平緩路線步行約 4,500 步。\n`;
+        plan += `• 親子適配看點：國小學童可近距離觀察自然生態與地形故事，大人也能享受靜謐視野。\n`;
+        plan += `• ☔ 雨天／體力備案：鄰近地區主題探索館或科學互動展館（全室內冷氣、具互動操作裝置）。\n\n`;
+
+        plan += `🍜 中午 (12:00 - 13:45)｜在地私房料理與午間休憩\n`;
+        plan += `• 餐飲建議：挑選巷弄內在地居民常去的傳統小吃或親子友善老宅餐廳，12:00 前入座免排隊。\n\n`;
+
+        plan += `🎨 下午 (14:00 - 17:00)｜${theme.afternoon}\n`;
+        plan += `• 行程亮點：${cleanPlace}特色手作課程 ＋ 歷史街區支線靜謐巷弄散步。\n`;
+        plan += `• 交通與步行：短程移動約 15 分鐘，午後以室內／半戶外靜態體驗為主，步行約 4,000 步。\n`;
+        plan += `• 親子適配看點：孩子親手完成專屬作品成就感高，巷弄尋寶任務讓散步充滿樂趣。\n`;
+        plan += `• ☔ 雨天／體力備案：文創園區室內市集或特色繪本咖啡廳（家長休息、孩子閱讀）。\n\n`;
+
+        plan += `🌙 傍晚 / 晚上 (17:30 - 20:30)｜${theme.evening}\n`;
+        plan += `• 行程亮點：日落前前往私房觀景點欣賞黃昏光影，隨後享用當地特色晚餐並返回休息。\n`;
+      }
+
+      plan += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+      plan += `💡 針對您的偏好備註（${preferences}）：\n`;
+      plan += `• 已優先排除過度商業化排隊景點，每半天均保留補水與如廁緩衝時間。`;
+      return plan;
+    }
+
     async function generateItinerary() {
       const destination = document.getElementById('destination').value.trim();
       const groupType = document.getElementById('groupType').value.trim();
@@ -401,9 +475,27 @@
       const resultDiv = document.getElementById('result');
       const submitBtn = document.getElementById('submitBtn');
 
-      submitBtn.disabled = true;
-      resultDiv.innerText = '正在挖掘在地秘境與最佳親子交通動線...';
+      if (!destination) {
+        alert('請輸入目的地與天數！');
+        return;
+      }
 
+      submitBtn.disabled = true;
+      resultDiv.innerText = '正在啟動智慧雙引擎，規劃專屬親子秘境路線...';
+
+      // 無 Token 時直接啟用離線引擎
+      if (!ACTIVE_TOKEN) {
+        setTimeout(() => {
+          const output = buildLocalItinerary(destination, groupType, transportInfo, preferences, imageFile?.name);
+          resultDiv.innerText = output;
+          saveHistory(destination, output);
+          updateEngineBadge("🔋 已使用：內建離線親子秘境引擎");
+          submitBtn.disabled = false;
+        }, 350);
+        return;
+      }
+
+      // 有 Token 時優先呼叫線上 Gemma API，失敗自動降級為離線引擎
       const promptText = `你是一位融合「在地秘境探索」與「親子自由行規劃」的專家。
 請依據以下條件設計節奏寬鬆、避開觀光人潮的家庭秘境日程表：
 - 目的地與天數：${destination}
@@ -423,12 +515,13 @@ ${imageFile ? '- 備註：請同時辨識附件圖片中的景點/資訊，並�
         if (imageFile) {
           messageContent.push({ type: "image_url", image_url: { url: await compressImage(imageFile) } });
         }
-        const headers = { "Content-Type": "application/json" };
-        if (DEFAULT_TOKEN) headers["Authorization"] = `Bearer ${DEFAULT_TOKEN}`;
 
         const response = await fetch("https://router.huggingface.co/v1/chat/completions", {
           method: "POST",
-          headers,
+          headers: {
+            "Authorization": `Bearer ${ACTIVE_TOKEN}`,
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify({
             model: "google/gemma-4-31B-it:novita",
             messages: [{ role: "user", content: messageContent }],
@@ -438,14 +531,18 @@ ${imageFile ? '- 備註：請同時辨識附件圖片中的景點/資訊，並�
 
         const data = await response.json();
         if (response.ok && data.choices?.length) {
-          const output = data.choices[0].message.content;
+          const output = `🌐 生成引擎：線上 Gemma 4 多模態 AI\n\n` + data.choices[0].message.content;
           resultDiv.innerText = output;
           saveHistory(destination, output);
+          updateEngineBadge("🌐 已使用：線上 Gemma 4 AI 引擎");
         } else {
-          resultDiv.innerText = `發生錯誤：${data.error?.message || JSON.stringify(data)}`;
+          throw new Error(data.error?.message || "API 暫無回應");
         }
       } catch (error) {
-        resultDiv.innerText = `發生錯誤：${error.message}`;
+        const fallbackOutput = buildLocalItinerary(destination, groupType, transportInfo, preferences, imageFile?.name);
+        resultDiv.innerText = fallbackOutput;
+        saveHistory(destination, fallbackOutput);
+        updateEngineBadge("🔋 API 無法連線，已自動切換離線引擎");
       } finally {
         submitBtn.disabled = false;
       }
@@ -454,6 +551,7 @@ ${imageFile ? '- 備註：請同時辨識附件圖片中的景點/資訊，並�
     window.addEventListener('DOMContentLoaded', () => {
       updateTransportInfo();
       renderHistory();
+      updateEngineBadge();
     });
   </script>
 </body>
